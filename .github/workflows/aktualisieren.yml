@@ -1,0 +1,61 @@
+# Übernimmt jeden Morgen deine Angebote aus daten/eigene-angebote.json, erneuert einmal pro Woche
+# die Filialliste aus OpenStreetMap und veröffentlicht die Website über GitHub Pages.
+name: Angebote aktualisieren
+
+on:
+  schedule:
+    - cron: '30 5 * * *'   # täglich 05:30 UTC (06:30 bzw. im Sommer 07:30 deutscher Zeit)
+  push:
+    branches: [main]
+  workflow_dispatch:       # Knopf "Run workflow" zum Starten von Hand
+
+permissions:
+  contents: write          # um die aktualisierten Daten zu speichern
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  aktualisieren:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Angebote abrufen und zusammenführen
+        run: node skripte/aktualisieren.mjs
+
+      - name: Ortsliste von GeoNames erneuern (einmal im Monat)
+        run: |
+          if ! grep -q '"stand":"' daten/orte.js || [ "$(date +%d)" = "01" ]; then
+            curl -sSfL https://download.geonames.org/export/zip/DE.zip -o /tmp/DE.zip && unzip -o -q /tmp/DE.zip DE.txt -d /tmp && node skripte/orte.mjs /tmp/DE.txt || echo "::warning title=Ortsliste::Download fehlgeschlagen, alte Liste bleibt."
+          fi
+
+      - name: Filialliste aus OpenStreetMap erneuern (einmal pro Woche)
+        run: node skripte/maerkte.mjs
+        timeout-minutes: 60
+
+      - name: Aktualisierte Daten speichern
+        run: |
+          git config user.name "angebotsradar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daten/angebote.js daten/angebote.json daten/maerkte.js daten/orte.js
+          git diff --cached --quiet || (git commit -m "Angebote aktualisiert" && git push)
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
