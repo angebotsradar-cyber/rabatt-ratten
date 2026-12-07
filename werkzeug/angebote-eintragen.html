@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Angebote eintragen – Rabatt Ratten</title>
+<style>
+  :root{color-scheme:light;--bg:#f4f6f8;--card:#fff;--ink:#18202b;--muted:#5a6473;--line:#e2e6eb;--brand:#0b7a5c;--soft:#e2f3ed;--hot:#c0261b}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:1.5rem;margin:6px 0}
+  h2{font-size:1.1rem;margin:0 0 10px}
+  .lead{color:var(--muted);margin:0 0 16px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  label{display:block;font-weight:600;font-size:.88rem;margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:16px;background:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .btn.danger{background:#fff;color:var(--hot);border:1px solid var(--hot)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .msg{margin-top:10px;font-size:.92rem}
+  .msg.err{color:var(--hot)} .msg.ok{color:var(--brand)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.num{text-align:right;white-space:nowrap}
+  td button{border:0;background:none;color:var(--brand);cursor:pointer;font:inherit;padding:2px 4px}
+  td button.del{color:var(--hot)}
+  .muted{color:var(--muted);font-size:.85rem}
+  ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
+  code{background:#eef1f4;padding:1px 5px;border-radius:5px}
+  @media(max-width:820px){.cols{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Angebote eintragen</h1>
+  <p class="lead">Werkzeug für dich als Betreiber. Trag hier Angebote aus Prospekten, aus dem Laden oder aus Nutzermeldungen ein. Am Ende lädst du die Datei <code>eigene-angebote.json</code> herunter und legst sie in den Ordner <code>daten</code> (bei GitHub: Datei hochladen und ersetzen). Die Automatik übernimmt sie beim nächsten Lauf.</p>
+
+  <div class="cols">
+    <div>
+      <form class="panel" id="f" novalidate>
+        <h2 id="fTitle">Neues Angebot</h2>
+        <label for="name">Produkt mit Menge *</label>
+        <input id="name" placeholder="z. B. Kerrygold Butter 250 g">
+        <div class="two">
+          <div><label for="shop">Händler *</label><input id="shop" list="shops" placeholder="z. B. Edeka">
+            <datalist id="shops"><option value="Aldi Nord"><option value="Aldi Süd"><option value="dm"><option value="Edeka"><option value="Kaufland"><option value="Lidl"><option value="Netto"><option value="Norma"><option value="Penny"><option value="Rewe"><option value="Rossmann"></datalist></div>
+          <div><label for="ort">Ort / Region</label><input id="ort" placeholder="leer = bundesweit"></div>
+        </div>
+        <div class="three">
+          <div><label for="preis">Angebotspreis € *</label><input id="preis" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div><label for="alt">Normalpreis €</label><input id="alt" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div><label for="kat">Kategorie</label><select id="kat"></select></div>
+        </div>
+        <div class="three">
+          <div><label for="menge">Menge</label><input id="menge" type="number" step="0.001" min="0" inputmode="decimal" placeholder="0,25"></div>
+          <div><label for="einheit">Einheit</label><select id="einheit"><option value="">–</option><option value="kg">kg</option><option value="l">l</option><option value="Stück">Stück</option></select></div>
+          <div><label for="ean">Barcode (EAN)</label><input id="ean" inputmode="numeric" placeholder="für Foto"></div>
+        </div>
+        <div class="two">
+          <div><label for="von">Gültig ab *</label><input id="von" type="date"></div>
+          <div><label for="bis">Gültig bis *</label><input id="bis" type="date"></div>
+        </div>
+        <label for="bild">Foto-Adresse (nur Open Food Facts, https://images.openfoodfacts.org/…)</label>
+        <input id="bild" placeholder="wird aus dem Barcode vorgeschlagen">
+        <label for="hinweis">Hinweis</label>
+        <input id="hinweis" placeholder="z. B. nur mit App, Mindestmenge">
+        <div class="row">
+          <button class="btn" type="submit" id="save">Hinzufügen</button>
+          <button class="btn ghost" type="button" id="cancel" style="display:none">Abbrechen</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </form>
+
+      <div class="panel">
+        <h2>Nutzermeldung übernehmen</h2>
+        <p class="muted" style="margin:0">Kopiere die ganze E-Mail einer Meldung hier hinein. Das Werkzeug liest die Zeile <code>ANGEBOT:…</code> und füllt das Formular aus. Prüfe die Angaben, bevor du speicherst.</p>
+        <textarea id="paste" rows="4" style="margin-top:10px"></textarea>
+        <div class="row"><button class="btn ghost" type="button" id="takePaste">Ins Formular übernehmen</button></div>
+        <div class="msg" id="pasteMsg"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Deine Angebote (<span id="n">0</span>)</h2>
+        <div class="row" style="margin-top:0">
+          <label class="btn ghost" style="margin:0;display:inline-flex;align-items:center;font-size:1rem">Datei öffnen<input type="file" id="open" accept=".json,application/json" style="display:none"></label>
+          <button class="btn" type="button" id="download">eigene-angebote.json herunterladen</button>
+          <button class="btn danger" type="button" id="cleanup">Abgelaufene entfernen</button>
+        </div>
+        <div class="msg" id="listMsg"></div>
+        <div style="overflow-x:auto;margin-top:10px"><table>
+          <thead><tr><th>Produkt</th><th>Händler</th><th class="num">Preis</th><th>Gültig</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <p class="muted">Die Liste wird zusätzlich in diesem Browser zwischengespeichert. Maßgeblich ist aber die heruntergeladene Datei.</p>
+      </div>
+      <div class="panel">
+        <h2>Woher dürfen Angebote kommen?</h2>
+        <ol class="muted">
+          <li>Eigene Beobachtung im Laden oder ein Prospekt, den du liest: Preis, Produkt und Zeitraum sind Fakten, die du in eigenen Worten eintragen darfst.</li>
+          <li>Keine Prospektseiten, Fotos oder Texte von Händler-Websites kopieren und kein automatisches Auslesen von Händler- oder Prospektseiten.</li>
+          <li>Fotos nur von Open Food Facts (freie Lizenz) oder eigene Fotos.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const KATS = [['getraenke','Getränke'],['obst','Obst & Gemüse'],['fleisch','Fleisch & Fisch'],['kuehl','Milch & Käse'],['brot','Brot & Backwaren'],['vorrat','Vorrat & Frühstück'],['snacks','Süßes & Snacks'],['tk','Tiefkühl'],['drogerie','Drogerie'],['haushalt','Haushalt']];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const today = new Date(); const plus = n => { const d = new Date(today); d.setDate(d.getDate()+n); return iso(d); };
+  const eur = n => Number(n).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+  const KEY = 'ar_eigene';
+  let list = []; try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) {}
+  let editId = null;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch(e) {} };
+  $('kat').innerHTML = KATS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  const FIELDS = ['name','shop','ort','preis','alt','kat','menge','einheit','ean','von','bis','bild','hinweis'];
+  function resetForm(){ $('f').reset(); $('von').value = iso(today); $('bis').value = plus(6); $('kat').value='vorrat'; editId=null; $('fTitle').textContent='Neues Angebot'; $('save').textContent='Hinzufügen'; $('cancel').style.display='none'; }
+  function fill(o){ FIELDS.forEach(k => { if (o[k] != null) $(k).value = o[k]; }); }
+  function read(){
+    const o = {}; FIELDS.forEach(k => { const v = $(k).value.trim(); o[k] = v === '' ? null : v; });
+    ['preis','alt','menge'].forEach(k => { if (o[k] != null) o[k] = Math.round(parseFloat(o[k].replace(',','.'))*1000)/1000; });
+    return o;
+  }
+  function check(o){
+    if (!o.name) return 'Bitte das Produkt angeben.';
+    if (!o.shop) return 'Bitte den Händler angeben.';
+    if (!(o.preis > 0)) return 'Bitte einen gültigen Angebotspreis angeben.';
+    if (o.alt != null && !(o.alt > o.preis)) return 'Der Normalpreis muss höher als der Angebotspreis sein.';
+    if (!o.von || !o.bis) return 'Bitte den Zeitraum angeben.';
+    if (o.bis < o.von) return '„Gültig bis“ liegt vor „Gültig ab“.';
+    if (o.bild && !/^https:\/\/images\.open(food|beauty)facts\.org\//.test(o.bild)) return 'Fotos bitte nur von images.openfoodfacts.org (freie Lizenz).';
+    if (o.ean && !/^\d{8,14}$/.test(o.ean)) return 'Der Barcode besteht aus 8 bis 14 Ziffern.';
+    return '';
+  }
+  function render(){
+    $('n').textContent = list.length;
+    const sorted = [...list].sort((a,b)=> (b.von||'').localeCompare(a.von||''));
+    $('rows').innerHTML = sorted.length ? sorted.map(o => `<tr${o.bis < iso(today) ? ' style="opacity:.5"' : ''}><td>${esc(o.name)}${o.ort?`<div class="muted">${esc(o.ort)}</div>`:''}</td><td>${esc(o.shop)}</td><td class="num">${eur(o.preis)}${o.alt?`<div class="muted"><s>${eur(o.alt)}</s></div>`:''}</td><td class="muted">${esc(o.von)}<br>bis ${esc(o.bis)}</td><td><button data-edit="${esc(o.id)}">Ändern</button><button class="del" data-del="${esc(o.id)}">Löschen</button></td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Noch keine Angebote. Trag links das erste ein oder öffne deine bisherige Datei.</td></tr>';
+  }
+  $('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const o = read(); const err = check(o);
+    $('msg').className = 'msg ' + (err ? 'err' : 'ok'); $('msg').textContent = err || (editId ? 'Gespeichert.' : 'Hinzugefügt. Vergiss nicht, die Datei herunterzuladen.');
+    if (err) return;
+    if (editId){ const i = list.findIndex(x=>x.id===editId); o.id = editId; list[i] = o; }
+    else { o.id = 'e-' + Date.now().toString(36); list.push(o); }
+    save(); render(); resetForm();
+  });
+  $('cancel').onclick = resetForm;
+  $('rows').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (ed){ const o = list.find(x=>x.id===ed.dataset.edit); resetForm(); fill(o); editId=o.id; $('fTitle').textContent='Angebot ändern'; $('save').textContent='Speichern'; $('cancel').style.display='inline-block'; window.scrollTo(0,0); }
+    if (del){ const o = list.find(x=>x.id===del.dataset.del); if (del.dataset.sure){ list = list.filter(x=>x!==o); save(); render(); } else { del.dataset.sure='1'; del.textContent='Wirklich?'; setTimeout(()=>{ if (del.isConnected){ delete del.dataset.sure; del.textContent='Löschen'; } }, 3000); } }
+  });
+  $('cleanup').onclick = () => { const before = list.length; list = list.filter(o => o.bis >= iso(today)); save(); render(); $('listMsg').className='msg ok'; $('listMsg').textContent = `${before - list.length} abgelaufene Angebote entfernt.`; };
+  $('download').onclick = () => {
+    const blob = new Blob([JSON.stringify(list, null, 1) + '\n'], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'eigene-angebote.json'; document.body.appendChild(a); a.click(); a.remove();
+    $('listMsg').className='msg ok'; $('listMsg').textContent = 'Datei heruntergeladen. Jetzt in den Ordner „daten“ legen bzw. bei GitHub hochladen.';
+  };
+  $('open').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text()); const arr = Array.isArray(data) ? data : data.angebote;
+      if (!Array.isArray(arr)) throw new Error('keine Liste');
+      list = arr.map((o,i) => ({...o, id: o.id || 'e-import-' + i})); save(); render();
+      $('listMsg').className='msg ok'; $('listMsg').textContent = `${list.length} Angebote geladen.`;
+    } catch(err) { $('listMsg').className='msg err'; $('listMsg').textContent = 'Die Datei konnte nicht gelesen werden: ' + err.message; }
+    e.target.value = '';
+  });
+  $('takePaste').onclick = () => {
+    const m = $('paste').value.match(/ANGEBOT:(\{.*\})/);
+    if (!m){ $('pasteMsg').className='msg err'; $('pasteMsg').textContent='Keine Zeile „ANGEBOT:…“ gefunden.'; return; }
+    try { const o = JSON.parse(m[1]); resetForm(); fill(o); $('pasteMsg').className='msg ok'; $('pasteMsg').textContent='Übernommen. Bitte prüfen und dann „Hinzufügen“ klicken.'; }
+    catch(err){ $('pasteMsg').className='msg err'; $('pasteMsg').textContent='Die Meldung ist beschädigt: ' + err.message; }
+  };
+  // Foto-Vorschlag aus dem Barcode (Open-Food-Facts-Bildpfad)
+  $('ean').addEventListener('change', () => {
+    const c = $('ean').value.trim();
+    if (/^\d{8,14}$/.test(c) && !$('bild').value){
+      $('msg').className='msg'; $('msg').innerHTML = `Foto suchen: <a href="https://world.openfoodfacts.org/product/${c}" target="_blank" rel="noopener">Produkt bei Open Food Facts öffnen</a>, mit Rechtsklick auf das Foto „Bildadresse kopieren“ und oben einfügen.`;
+    }
+  });
+  resetForm(); render();
+}
+</script>
+</body>
+</html>

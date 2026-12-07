@@ -1,0 +1,157 @@
+// Rabatt Ratten: lädt die Standorte aller Filialen der Ketten, für die die Seite Angebote zeigt,
+// aus OpenStreetMap (Lizenz ODbL, © OpenStreetMap-Mitwirkende) über die Overpass-API.
+// Ergebnis: daten/maerkte.js (wird von index.html für die Umkreissuche geladen).
+//
+// Aufruf:  node skripte/maerkte.mjs            (lädt nur neu, wenn die Datei älter als 7 Tage ist)
+//          node skripte/maerkte.mjs --neu      (immer neu laden)
+// Test:    node skripte/maerkte.mjs --input ../maerkte-roh.txt   (Zeilen: brand;name;wikidata;straße;plz;ort;lat;lon)
+
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ZIEL = path.join(ROOT, 'daten', 'maerkte.js');
+const args = process.argv.slice(2);
+const arg = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+
+// Ketten über ihre Wikidata-Kennung (eindeutiger als der Name). Der Name muss zum Feld "shop" der Angebote passen.
+const KETTEN = {
+  Q151954: 'Lidl', Q41171373: 'Aldi Nord', Q41171672: 'Aldi Süd', Q701755: 'Edeka', Q16968817: 'REWE',
+  Q879858: 'Netto', Q284688: 'Penny', Q685967: 'Kaufland', Q1395108: 'famila', Q1533254: 'Marktkauf', Q57515238: 'Nahkauf',
+};
+const SERVER = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+// Die Abfrage läuft in kleinen Kacheln (Rechtecken), nacheinander. Eine einzige Abfrage für ganz Deutschland
+// scheitert bei den freien Overpass-Servern oft an der Zeitbegrenzung.
+// Standard: Schleswig-Holstein und Hamburg samt Umgebung. Ganz Deutschland: Umgebungsvariable GEBIET=deutschland.
+const GEBIETE = {
+  'sh-hh': { s: 53.3, w: 8.0, n: 55.1, o: 11.4 },
+  deutschland: { s: 47.2, w: 5.8, n: 55.1, o: 15.1 },
+};
+const gebiet = GEBIETE[(process.env.GEBIET || 'sh-hh').toLowerCase()] || GEBIETE['sh-hh'];
+const KACHEL_HOEHE = 0.45, KACHEL_BREITE = 0.6;
+const namen = 'lidl|aldi|edeka|e[ -]?center|rewe|netto marken|penny|kaufland|famila|marktkauf|nahkauf';
+const abfrage = bb => `[out:json][timeout:90][bbox:${bb}];
+(
+  nwr["shop"~"^(supermarket|discount)$"]["brand:wikidata"~"^(${Object.keys(KETTEN).join('|')})$"];
+  nwr["shop"~"^(supermarket|discount)$"][!"brand:wikidata"]["name"~"^(${namen})",i];
+  nwr["shop"~"^(supermarket|discount)$"]["name"~"^(norma|sky|combi|globus|denn)",i];
+  nwr["shop"="chemist"]["name"~"^(dm($|[ -])|rossmann|budni)",i];
+);
+out center tags;`;
+// Filialen ohne Wikidata-Kennung über den Namen zuordnen ("Netto" ohne "Marken-Discount" ist die dänische Kette und fehlt absichtlich)
+function ketteAusName(name = ''){
+  const n = name.toLowerCase();
+  if (n.startsWith('lidl')) return 'Lidl';
+  if (n.startsWith('aldi süd') || n.startsWith('aldi sued')) return 'Aldi Süd';
+  if (n.startsWith('aldi')) return 'Aldi Nord'; // ohne Zusatz meist Nord; im Süden sind fast alle mit Kennung eingetragen
+  if (/^(edeka|e[ -]?center)/.test(n)) return 'Edeka';
+  if (n.startsWith('rewe')) return 'REWE';
+  if (n.startsWith('netto marken')) return 'Netto';
+  if (n.startsWith('penny')) return 'Penny';
+  if (n.startsWith('kaufland')) return 'Kaufland';
+  if (n.startsWith('famila')) return 'famila';
+  if (n.startsWith('marktkauf')) return 'Marktkauf';
+  if (n.startsWith('nahkauf')) return 'Nahkauf';
+  if (n.startsWith('norma')) return 'Norma';
+  if (/^sky($|[ -])/.test(n)) return 'Sky';
+  if (n.startsWith('combi')) return 'Combi';
+  if (n.startsWith('globus')) return 'Globus';
+  if (n.startsWith('denn')) return "denn's Biomarkt";
+  if (/^dm($|[ -])/.test(n)) return 'dm';
+  if (n.startsWith('rossmann')) return 'Rossmann';
+  if (n.startsWith('budni')) return 'Budni';
+  return null;
+}
+
+async function kachelHolen(bb) {
+  let letzter;
+  for (let versuch = 1; versuch <= 4; versuch++) {
+    const url = SERVER[(versuch - 1) % SERVER.length];
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'RabattRatten/1.0 (Filialliste, woechentlich)', Accept: 'application/json' },
+        body: 'data=' + encodeURIComponent(abfrage(bb)),
+        signal: AbortSignal.timeout(120000),
+      });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      const d = await r.json();
+      return d.elements || [];
+    } catch (e) {
+      letzter = e;
+      await new Promise(z => setTimeout(z, 6000 * versuch));
+    }
+  }
+  throw letzter;
+}
+
+async function holeOSM() {
+  const kacheln = [];
+  for (let s = gebiet.s; s < gebiet.n; s += KACHEL_HOEHE)
+    for (let w = gebiet.w; w < gebiet.o; w += KACHEL_BREITE)
+      kacheln.push([s, w, Math.min(s + KACHEL_HOEHE, gebiet.n), Math.min(w + KACHEL_BREITE, gebiet.o)].map(x => x.toFixed(3)).join(','));
+  const alle = new Map(), fehler = [];
+  for (const [i, bb] of kacheln.entries()) {
+    try {
+      for (const e of await kachelHolen(bb)) alle.set(e.type + e.id, e);
+    } catch (e) { fehler.push(bb); console.error(`Kachel ${i + 1}/${kacheln.length} (${bb}) fehlgeschlagen: ${e.message}`); }
+  }
+  console.log(`${kacheln.length - fehler.length} von ${kacheln.length} Kacheln geladen, ${alle.size} Einträge.`);
+  // Fehlt auch nur eine Kachel, bleibt die alte Liste (sonst gäbe es Lücken in der Karte).
+  if (fehler.length) throw new Error(`${fehler.length} von ${kacheln.length} Kacheln konnten nicht geladen werden`);
+  return [...alle.values()].map(e => ({
+    wd: e.tags['brand:wikidata'], name: e.tags.name || '',
+    strasse: [e.tags['addr:street'], e.tags['addr:housenumber']].filter(Boolean).join(' '),
+    plz: e.tags['addr:postcode'] || '', ort: e.tags['addr:city'] || '',
+    lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon,
+  }));
+}
+
+async function leseRoh(datei) {
+  const text = await readFile(path.resolve(datei), 'utf8');
+  return text.split('\n').filter(Boolean).map(z => {
+    const [, name, wd, strasse, plz, ort, lat, lon] = z.split(';');
+    return { wd, name, strasse, plz, ort, lat: +lat, lon: +lon };
+  });
+}
+
+async function main() {
+  if (!arg('--input') && !args.includes('--neu')) {
+    try {
+      // Datum aus der Datei lesen (das Dateidatum ist nach einem git checkout immer "heute")
+      const stand = (await readFile(ZIEL, 'utf8')).match(/"stand":"([^"]+)"/)?.[1];
+      if (stand && Date.now() - Date.parse(stand) < 7 * 864e5) { console.log('Filialliste ist aktuell (jünger als 7 Tage).'); return; }
+    } catch { /* noch keine Datei */ }
+  }
+  let roh;
+  try { roh = arg('--input') ? await leseRoh(arg('--input')) : await holeOSM(); }
+  catch (e) { console.log('::warning title=Filialliste nicht aktualisiert::' + e.message + ' – die alte Liste bleibt.'); return; }
+
+  // Von Hand ergänzte Filialen (fehlen in OpenStreetMap oder sind dort unvollständig): daten/eigene-maerkte.json
+  try {
+    const extra = JSON.parse(await readFile(path.join(ROOT, 'daten', 'eigene-maerkte.json'), 'utf8'));
+    roh.push(...extra.map(e => ({ ...e, name: e.kette })));
+  } catch (e) { if (e.code !== 'ENOENT') console.log('::warning title=eigene-maerkte.json fehlerhaft::' + e.message); }
+  const ketten = [...new Set([...Object.values(KETTEN), 'Norma', 'Sky', 'Combi', 'Globus', "denn's Biomarkt", 'dm', 'Rossmann', 'Budni'])];
+  // Einträge mit Adresse zuerst, damit bei doppelt eingetragenen Filialen die bessere Variante bleibt
+  roh.sort((a, b) => (b.strasse ? 1 : 0) - (a.strasse ? 1 : 0));
+  const liste = [], doppelt = new Set();
+  for (const m of roh) {
+    const kette = m.kette || KETTEN[m.wd] || (!m.wd ? ketteAusName(m.name) : null);
+    if (!kette || !(m.lat && m.lon)) continue;
+    const lat = Math.round(m.lat * 1e4) / 1e4, lon = Math.round(m.lon * 1e4) / 1e4;
+    const key = kette + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
+    if (doppelt.has(key)) continue; // gleiche Filiale doppelt eingetragen (Punkt und Gebäude)
+    doppelt.add(key);
+    liste.push([ketten.indexOf(kette), m.strasse || '', m.plz || '', m.ort || '', lat, lon]);
+  }
+  const daten = { stand: new Date().toISOString(), quelle: '© OpenStreetMap-Mitwirkende, ODbL', ketten, m: liste };
+  await writeFile(ZIEL, '// Automatisch erzeugt von skripte/maerkte.mjs. Filialstandorte: © OpenStreetMap-Mitwirkende (ODbL).\nwindow.MAERKTE = ' + JSON.stringify(daten) + ';\n');
+  console.log(`Fertig: ${liste.length} Filialen gespeichert.`);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

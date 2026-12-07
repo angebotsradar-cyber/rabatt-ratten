@@ -1,0 +1,123 @@
+[
+ {
+  "kette": "famila",
+  "strasse": "Vor dem Delftor 10",
+  "plz": "25524",
+  "ort": "Itzehoe",
+  "lat": 53.9141,
+  "lon": 9.5148,
+  "hinweis": "in OpenStreetMap ohne Laden-Kennzeichnung eingetragen"
+ },
+ {
+  "kette": "Netto",
+  "strasse": "Gehrn 15",
+  "plz": "25596",
+  "ort": "Wacken",
+  "lat": 54.0208,
+  "lon": 9.3868
+ },
+ {
+  "kette": "denn's Biomarkt",
+  "strasse": "Rugenbarg 11",
+  "plz": "22549",
+  "ort": "Hamburg",
+  "lat": 53.5746,
+  "lon": 9.8465
+ },
+ {
+  "kette": "denn's Biomarkt",
+  "strasse": "Stratenbarg 2",
+  "plz": "22393",
+  "ort": "Hamburg",
+  "lat": 53.6544,
+  "lon": 10.1126
+ },
+ {
+  "kette": "denn's Biomarkt",
+  "strasse": "Elmshorner Straße 68",
+  "plz": "25421",
+  "ort": "Pinneberg",
+  "lat": 53.6699,
+  "lon": 9.7948
+ },
+ {
+  "kette": "denn's Biomarkt",
+  "strasse": "",
+  "plz": "",
+  "ort": "Itzehoe",
+  "lat": 53.9308,
+  "lon": 9.507
+ },
+ {
+  "kette": "Norma",
+  "strasse": "Brüsseler Straße 4",
+  "plz": "21423",
+  "ort": "Winsen (Luhe)",
+  "lat": 53.3525,
+  "lon": 10.2049
+ },
+ {
+  "kette": "Combi",
+  "strasse": "Otto-Peschel-Straße 10",
+  "plz": "",
+  "ort": "Hemmoor",
+  "lat": 53.6844,
+  "lon": 9.1593
+ },
+ {
+  "kette": "dm",
+  "strasse": "Feldschmiede",
+  "plz": "25524",
+  "ort": "Itzehoe",
+  "lat": 53.9145,
+  "lon": 9.515
+ },
+ {
+  "kette": "Rossmann",
+  "strasse": "Feldschmiede 13",
+  "plz": "25524",
+  "ort": "Itzehoe",
+  "lat": 53.9243,
+  "lon": 9.5171
+ },
+ {
+  "kette": "Rossmann",
+  "strasse": "An der Stör 2b",
+  "plz": "25548",
+  "ort": "Kellinghusen",
+  "lat": 53.9475,
+  "lon": 9.7139
+ },
+ {
+  "kette": "dm",
+  "strasse": "Bismarckstraße 13",
+  "plz": "25421",
+  "ort": "Pinneberg",
+  "lat": 53.6624,
+  "lon": 9.7963
+ },
+ {
+  "kette": "dm",
+  "strasse": "Rathausmarkt 7",
+  "plz": "20095",
+  "ort": "Hamburg",
+  "lat": 53.5511,
+  "lon": 9.9942
+ },
+ {
+  "kette": "Budni",
+  "strasse": "Dammtorstraße 33-35",
+  "plz": "20354",
+  "ort": "Hamburg",
+  "lat": 53.556,
+  "lon": 9.988
+ },
+ {
+  "kette": "Rossmann",
+  "strasse": "Königstraße 28",
+  "plz": "25335",
+  "ort": "Elmshorn",
+  "lat": 53.7537,
+  "lon": 9.6556
+ }
+]
