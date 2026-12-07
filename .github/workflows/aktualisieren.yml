@@ -38,7 +38,7 @@ jobs:
           fi
 
       - name: Filialliste aus OpenStreetMap erneuern (einmal pro Woche)
-        run: node skripte/maerkte.mjs
+        run: node skripte/maerkte.mjs ${{ github.event_name != 'schedule' && '--neu' || '' }}   # von Hand oder nach einer Änderung: immer neu laden; täglicher Lauf: nur wenn älter als 7 Tage
         timeout-minutes: 60
 
       - name: Aktualisierte Daten speichern
