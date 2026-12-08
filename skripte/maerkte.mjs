@@ -24,6 +24,8 @@ const KETTEN = {
 const SERVER = [
   'https://overpass-api.de/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
 ];
 // Die Abfrage läuft in kleinen Kacheln (Rechtecken), nacheinander. Eine einzige Abfrage für ganz Deutschland
 // scheitert bei den freien Overpass-Servern oft an der Zeitbegrenzung.
@@ -123,6 +125,15 @@ async function holeOSM() {
     try {
       for (const e of await kachelRekursiv(bb)) alle.set(e.type + e.id, e);
     } catch (e) { fehler.push(bb); console.error(`Kachel ${i + 1}/${kacheln.length} (${bb}) fehlgeschlagen: ${e.message}`); }
+  }
+  // Zweiter Durchgang für fehlgeschlagene Kacheln, nach einer Pause (Server sind oft nur kurz überlastet)
+  for (let runde = 1; runde <= 2 && fehler.length; runde++) {
+    console.log(`Neuer Versuch für ${fehler.length} Kachel(n) in 60 Sekunden (Runde ${runde}) …`);
+    await new Promise(z => setTimeout(z, 60000));
+    for (const bb of fehler.splice(0)) {
+      try { for (const e of await kachelRekursiv(bb)) alle.set(e.type + e.id, e); console.log(`Kachel ${bb} jetzt geladen.`); }
+      catch (e) { fehler.push(bb); console.error(`Kachel ${bb} wieder fehlgeschlagen: ${e.message}`); }
+    }
   }
   console.log(`${kacheln.length - fehler.length} von ${kacheln.length} Kacheln geladen, ${alle.size} Einträge.`);
   const roh = [...alle.values()].map(e => ({
