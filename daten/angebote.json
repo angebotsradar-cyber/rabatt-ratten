@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-08T20:14:04.593Z",
+ "stand": "2026-12-08T20:17:39.346Z",
  "heute": "2026-12-08",
  "quellen": {
   "openprices": {
@@ -2393,7 +2393,7 @@
   },
   {
    "id": "w50z-30",
-   "name": "Dallmayr Crema d'Oro Bohnen, 1 kg",
+   "name": "Dallmayr Crema d'Oro Kaffeebohnen, 1 kg",
    "kat": "vorrat",
    "shop": "Penny",
    "ort": "Hamburg, Pinneberg, Steinburg und Dithmarschen",
@@ -3381,7 +3381,7 @@
   },
   {
    "id": "w50z-82",
-   "name": "Lammsbräu alkoholfrei, Kasten (zzgl. Pfand)",
+   "name": "Lammsbräu alkoholfreies Bier, Kasten (zzgl. Pfand)",
    "kat": "getraenke",
    "shop": "denn's Biomarkt",
    "ort": null,

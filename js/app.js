@@ -198,7 +198,7 @@
       <div class="pic" style="background:${c.bg}">${mk && PROD[mk] ? `<svg viewBox="0 0 120 90" aria-hidden="true">${PROD[mk]()}</svg>` : art(img[0],img[1],img[2])}${foto?`<img src="${esc(foto)}" referrerpolicy="no-referrer" alt="${esc(o.name)}" loading="lazy" data-foto>`:''}<span class="sym">Symbolbild</span>${foto?`<span class="credit">Foto: ${/openbeautyfacts/.test(foto)?'Open Beauty Facts':/openfoodfacts/.test(foto)?'Open Food Facts':'Quelle'}</span>`:''}${pct?`<span class="save">−${pct} %</span>`:`<span class="save aktion" title="Der Händler nennt keinen Vergleichspreis">Aktion</span>`}</div>
       <button class="fav ${favs.has(o.id)?'on':''}" data-fav="${esc(o.id)}" title="Merken" aria-label="Merken" aria-pressed="${favs.has(o.id)}">★</button>
       <div class="body">
-        <div class="info"><div class="shop"><b>${esc(o.shop)}</b>${o.ort?`<span class="ort">${esc(o.ort)}</span>`:`<span class="ort">alle Filialen</span>`}</div><h3>${esc(o.name)}</h3>
+        <div class="info"><div class="shop"><b>${esc(o.shop)}</b>${o.ort?`<span class="ort" title="Regionales Angebot: ${esc(o.ort)}">regional</span>`:`<span class="ort">alle Filialen</span>`}</div><h3>${esc(o.name)}</h3>
           ${loc && naechste[o.shop] ? `<div class="near">Nächste Filiale: ${fmtKm(naechste[o.shop].d)}${naechste[o.shop].strasse?' · '+esc(naechste[o.shop].strasse):''}${naechste[o.shop].ort?', '+esc(naechste[o.shop].ort):''}</div>` : ''}
           <div class="small">${badge(o)}${u?' · '+u:''}${o.note?' · '+esc(o.note):''}${o.link?` · <a href="${esc(o.link)}" target="_blank" rel="noopener">Quelle</a>`:''}</div></div>
         <div class="prices"><span class="price">${eur(o.price)}</span>${o.old?`<span class="old">${eur(o.old)}</span>`:''}</div>${o.old && o.old > o.price ? `<span class="spar">Du sparst ${eur(o.old - o.price)}</span>` : ''}
@@ -403,11 +403,13 @@
   const SYN = { hahnch:['hahnchen','huhn','chicken','geflugel','pute','ente'], huhn:['hahnchen','huhn','chicken'], chicken:['hahnchen','chicken','wings','nugget'],
     nudel:['nudel','pasta','spaghetti','penne','fusilli','farfalle','tagliatelle'], pasta:['pasta','spaghetti','penne','fusilli','farfalle','tagliatelle','nudel'],
     hack:['hack'], wurst:['wurst','wurstchen','salami','mettend','kabanossi'], getrank:['getrank','saft','cola','sekt','wein','bier','tee','wasser'],
-    jogurt:['joghurt','jogurt'], kaffe:['kaffee','jacobs','tchibo','lavazza','segafredo','espresso','kronung','bellarom'], kase:['kase','leerdammer','old amsterdam','gouda','mozzarella','kaltbach','buko','cheddar','babybel'], bier:['bier','pils','warsteiner','beck','astra','veltins'], kartoffel:['kartoffel','pommes'], sussigkeit:['schoko','keks','kekse','riegel','gummi','pralin'] };
+    jogurt:['joghurt','jogurt'], kaffe:['kaffee','jacobs','tchibo','lavazza','segafredo','espresso','kronung','bellarom','dallmayr','crema','barista','nescafe','tassimo','kapseln'], kase:['kase','leerdammer','old amsterdam','gouda','mozzarella','kaltbach','buko','cheddar','babybel'], bier:['bier','pils','warsteiner','beck','astra','veltins','lammsbrau','radler','krombacher','jever'], kartoffel:['kartoffel','pommes'], sussigkeit:['schoko','keks','kekse','riegel','gummi','pralin'],
+    schokolad:['schoko','ritter sport','milka','merci','ferrero','rocher','schogetten','duplo','kinder','pralin','mon cheri','snickers','choco','kitkat','toblerone','lindt'], schoko:['schoko','ritter sport','milka','merci','ferrero','rocher','schogetten','duplo','kinder','pralin','mon cheri','snickers','choco'] };
   const searchWords = () => norm($('q').value).split(' ').filter(Boolean).map(stem);
   const hay = o => norm(o.name+' '+o.shop+' '+o.ort+' '+(o.note||'')+' '+(o.ort?'':'bundesweit alle filialen'));
   function matchWord(h, w){
     const alts = SYN[w] || [w];
+    if (w === 'kase') h = h.replace(/leberkase/g, ' ');   // Leberkäse ist kein Käse
     return alts.some(a => h.includes(a));
   }
   // Marktart je Kette (für den Filter "Marktart")
