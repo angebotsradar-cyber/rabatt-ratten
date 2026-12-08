@@ -89,6 +89,20 @@ async function kachelHolen(bb) {
   throw letzter;
 }
 
+// Eine Kachel holen; scheitert sie, wird sie in vier kleinere Teile zerlegt (bis zu zwei Stufen).
+async function kachelRekursiv(bb, tiefe = 0) {
+  try { return await kachelHolen(bb); }
+  catch (e) {
+    if (tiefe >= 2) throw e;
+    const [s, w, n, o] = bb.split(',').map(Number), ms = (s + n) / 2, mw = (w + o) / 2;
+    console.log(`Kachel ${bb} zu groß oder Server überlastet (${e.message}), teile sie auf.`);
+    const teile = [[s, w, ms, mw], [s, mw, ms, o], [ms, w, n, mw], [ms, mw, n, o]].map(t => t.map(x => x.toFixed(4)).join(','));
+    const aus = [];
+    for (const t of teile) aus.push(...await kachelRekursiv(t, tiefe + 1));
+    return aus;
+  }
+}
+
 async function holeOSM() {
   const kacheln = [];
   for (let s = gebiet.s; s < gebiet.n; s += KACHEL_HOEHE)
@@ -97,18 +111,29 @@ async function holeOSM() {
   const alle = new Map(), fehler = [];
   for (const [i, bb] of kacheln.entries()) {
     try {
-      for (const e of await kachelHolen(bb)) alle.set(e.type + e.id, e);
+      for (const e of await kachelRekursiv(bb)) alle.set(e.type + e.id, e);
     } catch (e) { fehler.push(bb); console.error(`Kachel ${i + 1}/${kacheln.length} (${bb}) fehlgeschlagen: ${e.message}`); }
   }
   console.log(`${kacheln.length - fehler.length} von ${kacheln.length} Kacheln geladen, ${alle.size} Einträge.`);
-  // Fehlt auch nur eine Kachel, bleibt die alte Liste (sonst gäbe es Lücken in der Karte).
-  if (fehler.length) throw new Error(`${fehler.length} von ${kacheln.length} Kacheln konnten nicht geladen werden`);
-  return [...alle.values()].map(e => ({
+  const roh = [...alle.values()].map(e => ({
     wd: e.tags['brand:wikidata'], name: e.tags.name || '',
     strasse: [e.tags['addr:street'], e.tags['addr:housenumber']].filter(Boolean).join(' '),
     plz: e.tags['addr:postcode'] || '', ort: e.tags['addr:city'] || '',
     lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon,
   }));
+  if (fehler.length) {
+    // Für nicht ladbare Kacheln bleiben die Filialen aus der alten Liste, damit dort nichts verschwindet.
+    if (fehler.length > kacheln.length / 2) throw new Error(`${fehler.length} von ${kacheln.length} Kacheln konnten nicht geladen werden`);
+    try {
+      const alt = JSON.parse((await readFile(ZIEL, 'utf8')).replace(/^[\s\S]*?window\.MAERKTE = /, '').replace(/;\s*$/, ''));
+      const boxen = fehler.map(b => b.split(',').map(Number));
+      let behalten = 0;
+      for (const [k, strasse, plz, ort, lat, lon] of alt.m)
+        if (boxen.some(([s, w, n, o]) => lat >= s && lat <= n && lon >= w && lon <= o)) { roh.push({ kette: alt.ketten[k], name: alt.ketten[k], strasse, plz, ort, lat, lon }); behalten++; }
+      console.log(`::warning title=${fehler.length} Kacheln nicht geladen::Aus der alten Liste übernommen: ${behalten} Filialen. Beim nächsten Lauf wird es erneut versucht.`);
+    } catch { console.log(`::warning title=${fehler.length} Kacheln nicht geladen::Dort fehlen vorerst Filialen, beim nächsten Lauf wird es erneut versucht.`); }
+  }
+  return roh;
 }
 
 async function leseRoh(datei) {
