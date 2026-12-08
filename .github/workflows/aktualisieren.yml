@@ -63,10 +63,12 @@ jobs:
         # Skripte, Werkzeug, Workflow und der Git-Ordner (mit Zugangsdaten) kommen NICHT auf die Website.
         run: |
           rm -rf _site && mkdir -p _site/daten _site/js
-          cp index.html impressum.html datenschutz.html nutzungsbedingungen.html recht.css _site/
+          cp index.html impressum.html datenschutz.html nutzungsbedingungen.html recht.css favicon.ico robots.txt manifest.webmanifest _site/
+          cp -r bilder _site/
           cp js/app.js _site/js/
           cp daten/angebote.js daten/angebote.json daten/maerkte*.js daten/regionen.js daten/orte.js _site/daten/
           [ -f CNAME ] && cp CNAME _site/ || true
+          node skripte/ortsseiten.mjs _site
           echo "Veröffentlicht werden:"; find _site -type f | sort
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6

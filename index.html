@@ -5,10 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.openfoodfacts.org https://images.openbeautyfacts.org; connect-src 'self' https://nominatim.openstreetmap.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Rabatt Ratten – Angebote finden</title>
+<title>Supermarkt-Angebote diese Woche in deiner Nähe | Rabatt Ratten</title>
 <meta name="claude:search" content="Rabatt Ratten ist ein Prototyp für einen Angebotsfinder für Supermarkt- und Drogerieprodukte. Man sucht nach Produkten, wählt eine Kategorie wie Getränke, Obst, Drogerie oder Haushalt, filtert nach Händler und Zeitraum, merkt sich Angebote und meldet neue. Übersichtliche Kacheln oder Liste mit gezeichneten Produktbildern, Preisen, Ersparnis und Gültigkeit, ähnlich einem Prospekt-Vergleichsportal.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b7a5c%27/%3E%3Ccircle cx=%2714%27 cy=%2714%27 r=%277%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273%27/%3E%3Cpath d=%27M19 19l6 6%27 stroke=%27white%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-<meta name="description" content="Finde schnell, wo Produkte gerade im Angebot sind: Suche nach Produkt, Kategorie, Händler und Zeitraum.">
+
+<meta name="description" content="Aktuelle Angebote von Lidl, Aldi, Penny, Netto, REWE, Edeka, Kaufland, famila, Marktkauf, Rossmann und denn's für Itzehoe, Heide, Hamburg und Schleswig-Holstein. Kostenlos, ohne Anmeldung.">
+<link rel="canonical" href="https://rabattratten.de/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/bilder/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/bilder/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b7a5c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rabatt Ratten">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://rabattratten.de/">
+<meta property="og:title" content="Rabatt Ratten – Supermarkt-Angebote dieser Woche in deiner Nähe">
+<meta property="og:description" content="Alle Angebote von Lidl, Aldi, Penny, REWE, Edeka & Co. an einem Ort. Ort eingeben, sparen. Kostenlos und ohne Anmeldung.">
+<meta property="og:image" content="https://rabattratten.de/bilder/og-bild.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://rabattratten.de/#org", "name": "Rabatt Ratten", "url": "https://rabattratten.de/", "logo": "https://rabattratten.de/bilder/logo-512.png", "email": "angebotsradar@gmail.com"}, {"@type": "WebSite", "@id": "https://rabattratten.de/#website", "name": "Rabatt Ratten", "url": "https://rabattratten.de/", "inLanguage": "de-DE", "publisher": {"@id": "https://rabattratten.de/#org"}}]}</script>
 <style>
   :root{
     color-scheme:light;
@@ -157,7 +174,7 @@
   body{font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif}
   header{background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
   .logo{display:flex;align-items:center;gap:8px;font-size:1.25rem}
-  .logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),#13a56f);color:#fff;font-style:normal;font-size:1rem;box-shadow:0 3px 10px rgba(10,122,82,.3)}
+  .logo img{width:36px;height:36px;border-radius:10px;box-shadow:0 3px 10px rgba(10,122,82,.3)}
   .search input{border-radius:999px;background:#f1f4ef;border-color:transparent}
   nav button{border-radius:999px;font-weight:600}
   .notice{display:none}
@@ -274,7 +291,7 @@
 <body>
 <header>
   <div class="wrap top">
-    <a class="logo" href="#" data-go="suche"><i aria-hidden="true">%</i><span style="color:var(--ink)">Rabatt <span>Ratten</span></span></a>
+    <a class="logo" href="#" data-go="suche"><img src="bilder/icon.svg" alt="" width="36" height="36"><span style="color:var(--ink)">Rabatt <span>Ratten</span></span></a>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Suchen: Produkt, Marke oder Markt" aria-label="Produkt suchen"></label>
     <nav>
@@ -292,7 +309,7 @@
       <div class="hero-in">
         <p class="eyebrow">🛒 Jede Woche neu · kostenlos · ohne Anmeldung</p>
         <h1>Die besten Supermarkt-Angebote <span>in deiner Nähe</span></h1>
-        <p class="sub">Lidl, Aldi, Edeka, REWE, Netto, Kaufland und famila auf einen Blick. Ort eingeben, vergleichen, sparen.</p>
+        <p class="sub">Lidl, Aldi, Penny, Netto, REWE, Edeka, Kaufland, famila, Marktkauf, Rossmann und denn's auf einen Blick. Ort eingeben, vergleichen, sparen.</p>
         <div class="ortbox">
           <div class="ortrow" id="ortForm" role="search">
             <label class="ortlbl" for="ortQ">Wo kaufst du ein?</label>
@@ -352,7 +369,7 @@
       <div class="abschnitt"><h2>Häufige Fragen</h2></div>
       <div class="faq">
         <details><summary>Woher kommen die Angebote?</summary><p>Wir schauen jede Woche auf die offiziellen Angebotsseiten der Händler und fassen die besten Angebote in eigenen Worten zusammen: Produkt, Preis und Gültigkeit.</p></details>
-        <details><summary>Gilt der Preis in jedem Markt?</summary><p>Bei Lidl und Aldi gelten die Angebote in allen Filialen. Bei Edeka, REWE, Netto, Kaufland und famila können sie je nach Markt abweichen. Darum steht dabei, für welchen Markt sie geprüft wurden.</p></details>
+        <details><summary>Gilt der Preis in jedem Markt?</summary><p>Bei Lidl, Aldi, Rossmann und denn's gelten die Angebote in allen (teilnehmenden) Filialen. Bei Penny, Netto, REWE, Edeka, Kaufland, famila und Marktkauf können sie je nach Markt abweichen. Darum steht dabei, für welchen Markt sie geprüft wurden.</p></details>
         <details><summary>Kostet das etwas?</summary><p>Nein. Rabatt Ratten ist kostenlos und ohne Anmeldung. Wir setzen keine Cookies und verfolgen dich nicht.</p></details>
         <details><summary>Warum steht nicht überall eine Ersparnis?</summary><p>Prozente zeigen wir nur, wenn der Händler einen alten Preis oder eine UVP nennt. Alle anderen Angebote sind mit „Aktion“ markiert.</p></details>
       </div>
@@ -399,9 +416,9 @@
 </main>
 
 <footer><div class="wrap">
-  <div class="flogo">% Rabatt Ratten</div>
+  <div class="flogo"><img src="bilder/icon.svg" alt="" width="28" height="28" style="vertical-align:middle;border-radius:7px;margin-right:6px">Rabatt Ratten</div>
   <p>Supermarkt-Angebote in deiner Nähe. Solange der Vorrat reicht, alle Angaben ohne Gewähr, maßgeblich ist der Preis im Markt.</p>
-  <p><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></p>
+  <p><a href="/angebote/">Angebote nach Ort</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></p>
   <p class="small" style="color:#8fa596">Preise: eigene Zusammenfassung der offiziellen Händlerangebote · Bilder: eigene Zeichnungen (Symbolbilder), Fotos von Open Food Facts (CC BY-SA) · Filialstandorte: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · Ortsliste: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</p>
 </div></footer>
 

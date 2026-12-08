@@ -539,4 +539,10 @@
   if (curCat && !CAT[curCat]) curCat = '';
   if (loc){ $('ortQ').value = loc.name === 'deinem Standort' ? '' : loc.name; $('ortR').value = String(loc.r); }
   ladeRegionenFuer(loc); berechneUmkreis(); fillSelects(); render();
+  // Ort aus der Adresse übernehmen (Links von den Ortsseiten: /?ort=Itzehoe)
+  const urlOrt = new URLSearchParams(location.search).get('ort');
+  if (urlOrt && urlOrt.trim().length <= 60){
+    $('ortQ').value = urlOrt.trim(); ortSuchen();
+    history.replaceState(null, '', location.pathname);
+  }
 }
