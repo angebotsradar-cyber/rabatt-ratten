@@ -604,7 +604,7 @@
   // ---------- Ort & Umkreis ----------
   // Filialstandorte: daten/maerkte.js (aus OpenStreetMap, © OpenStreetMap-Mitwirkende, ODbL)
   const MD = window.MAERKTE || { ketten: [], m: [] };
-  const FILIALEN = (MD.m || []).map(x => ({ kette: MD.ketten[x[0]], strasse: x[1], plz: x[2], ort: x[3], lat: x[4], lon: x[5] }));
+  const FILIALEN = (MD.m || []).map(x => ({ kette: MD.ketten[x[0]], strasse: x[1], plz: x[2], ort: x[3], lat: x[4], lon: x[5], name: x[6] || '' }));
   // Gebiete, für die regionale Angebote (Edeka, Rewe, Netto, Kaufland, famila) geprüft wurden
   const GEBIETE = Object.assign({ 'Hamburg, Pinneberg, Steinburg und Dithmarschen': [{ lat: 54.05, lon: 9.3, km: 38 }, { lat: 53.62, lon: 9.95, km: 40 }] }, DATA.gebiete || {});
   let loc = store.get('sr_loc', null);
@@ -651,7 +651,7 @@
         ? `<button type="button" class="chip ${shop === k ? 'on' : ''}" data-kette="${esc(k)}" title="Nur ${esc(k)} zeigen">${esc(k)} ${proKette[k]}</button>`
         : `<span class="chip leer" title="Für ${esc(k)} sind hier noch keine Angebote erfasst">${esc(k)} ${proKette[k]} · keine Angebote</span>`).join('')}</div>
       ${fehlt.length ? `<div class="regio-hinweis">ℹ️ Für <strong>${fehlt.map(esc).join(', ')}</strong> haben wir ${regional ? 'noch keine Angebote erfasst.' : 'in deiner Region noch keine Angebote. Diese Händler haben je Region andere Preise.'} ${bundesweit.length ? `<strong>${bundesweit.map(esc).join(', ')}</strong> gelten bundesweit bzw. im ganzen Gebiet.` : ''} Schau für diese Märkte direkt auf der Händlerseite nach oder <a href="#" data-go="melden">melde ein Angebot</a>.</div>` : ''}
-      ${imKreis.length ? `<details style="margin-top:6px"><summary class="linkbtn" style="display:inline">Alle Märkte anzeigen</summary><ul class="filialen">${imKreis.slice(0, 200).map(f => `<li><strong>${esc(f.kette)}</strong> · ${fmtKm(f.d)}${f.strasse ? ' · ' + esc(f.strasse) : ''}${f.plz || f.ort ? ', ' + esc((f.plz + ' ' + f.ort).trim()) : ''}</li>`).join('')}</ul></details>` : '<div>Im Umkreis ist kein Markt der erfassten Ketten bekannt. Probier einen größeren Umkreis.</div>'}`;
+      ${imKreis.length ? `<details style="margin-top:6px"><summary class="linkbtn" style="display:inline">Alle Märkte anzeigen</summary><ul class="filialen">${imKreis.slice(0, 200).map(f => `<li><strong>${esc(f.name || f.kette)}</strong> · ${fmtKm(f.d)}${f.strasse ? ' · ' + esc(f.strasse) : ''}${f.plz || f.ort ? ', ' + esc((f.plz + ' ' + f.ort).trim()) : ''}</li>`).join('')}</ul></details>` : '<div>Im Umkreis ist kein Markt der erfassten Ketten bekannt. Probier einen größeren Umkreis.</div>'}`;
   }
   function setLoc(l, feld = true){
     loc = l; store.set('sr_loc', l);
@@ -673,6 +673,29 @@
       o = ORTE.filter(x => norm(x[1]) === ortText);
       if (!o.length && ortText.length >= 3) o = ORTE.filter(x => norm(x[1]).startsWith(ortText));
       if (o.length){ const n = o[0][1]; o = o.filter(x => x[1] === n); }   // nur der erste passende Ortsname
+    }
+    // Gleichnamige Orte (z. B. Kappeln in Schleswig-Holstein und in Rheinland-Pfalz, viele "Burg"):
+    // nicht mitteln, sondern in Gruppen je Ort teilen und die Gruppe mit den meisten Märkten in der Nähe nehmen.
+    const besteGruppe = liste => {
+      const gruppen = [];
+      for (const x of liste){
+        const p = { lat: x[2], lon: x[3] };
+        const g = gruppen.find(g => g.name === x[1] && km(g.p, p) <= 25);
+        if (g) g.e.push(x); else gruppen.push({ name: x[1], p, e: [x] });
+      }
+      for (const g of gruppen) g.maerkte = FILIALEN.filter(f => km(f, g.p) <= 15).length;
+      gruppen.sort((a, b) => (b.maerkte - a.maerkte) || (b.e.length - a.e.length));
+      return gruppen[0];
+    };
+    if (o.length > 1 || (o.length && !plz)){
+      let g = besteGruppe(o);
+      // Kein Markt in der Nähe? Dann auch Orte wie "Burg (Dithmarschen)" oder "Burg auf Fehmarn" prüfen.
+      if (!plz && !g.maerkte && ortText.length >= 3){
+        const mehr = ORTE.filter(x => { const n = norm(x[1]); return n.startsWith(ortText + ' ') || n.startsWith(ortText + '('); });
+        const g2 = mehr.length && besteGruppe(mehr);
+        if (g2 && g2.maerkte) g = g2;
+      }
+      o = g.e;
     }
     if (o.length){
       const m = { lat: o.reduce((s, x) => s + x[2], 0) / o.length, lon: o.reduce((s, x) => s + x[3], 0) / o.length };
