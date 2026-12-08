@@ -39,14 +39,16 @@ jobs:
 
       - name: Filialliste aus OpenStreetMap erneuern (einmal pro Woche)
         run: node skripte/maerkte.mjs ${{ github.event_name != 'schedule' && '--neu' || '' }}   # von Hand oder nach einer Änderung: immer neu laden; täglicher Lauf: nur wenn älter als 7 Tage
-        timeout-minutes: 60
+        timeout-minutes: 90
 
       - name: Aktualisierte Daten speichern
         run: |
           git config user.name "angebotsradar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add daten/angebote.js daten/angebote.json daten/maerkte.js daten/orte.js
-          git diff --cached --quiet || (git commit -m "Angebote aktualisiert" && git push)
+          git diff --cached --quiet || git commit -m "Angebote aktualisiert"
+          # Falls inzwischen jemand Dateien hochgeladen hat: erst deren Stand holen, dann speichern
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
 
       - uses: actions/configure-pages@v6
 
