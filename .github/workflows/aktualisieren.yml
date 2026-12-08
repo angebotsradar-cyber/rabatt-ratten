@@ -65,6 +65,7 @@ jobs:
           rm -rf _site && mkdir -p _site/daten _site/js
           cp index.html impressum.html datenschutz.html nutzungsbedingungen.html recht.css favicon.ico robots.txt manifest.webmanifest _site/
           cp -r bilder _site/
+          cp google*.html _site/ 2>/dev/null || true   # Bestätigungsdatei der Google Search Console
           cp js/app.js _site/js/
           cp daten/angebote.js daten/angebote.json daten/maerkte*.js daten/regionen.js daten/orte.js _site/daten/
           [ -f CNAME ] && cp CNAME _site/ || true
