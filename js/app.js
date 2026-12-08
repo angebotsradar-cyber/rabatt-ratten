@@ -317,8 +317,12 @@
         const g = gruppen.find(g => g.name === x[1] && km(g.p, p) <= 25);
         if (g) g.e.push(x); else gruppen.push({ name: x[1], p, e: [x] });
       }
-      for (const g of gruppen) g.maerkte = FILIALEN.filter(f => km(f, g.p) <= 15).length;
-      gruppen.sort((a, b) => (b.maerkte - a.maerkte) || (b.e.length - a.e.length));
+      for (const g of gruppen){
+        const nah = FILIALEN.filter(f => km(f, g.p) <= 15);
+        g.maerkte = nah.length;
+        g.eigene = nah.filter(f => f.ort && norm(f.ort) === norm(g.name)).length;   // Märkte, die genau diesen Ortsnamen tragen (25746 -> Heide)
+      }
+      gruppen.sort((a, b) => (b.eigene - a.eigene) || (b.maerkte - a.maerkte) || (b.e.length - a.e.length));
       return gruppen[0];
     };
     if (o.length > 1 || (o.length && !plz)){
@@ -358,13 +362,34 @@
   async function ortSuchen(){
     const text = $('ortQ').value.trim(), r = +$('ortR').value, nr = ++suchNr;
     if (!text){ setLoc(null); return; }
+    qHinweis('');
+    if (!/\d{5}/.test(text) && !ortTreffer(text) && trefferFuer(text) > 0){
+      // Kein Ort, aber ein Produkt: in die Produktsuche übernehmen
+      $('ortQ').value = loc ? (loc.name === 'deinem Standort' ? '' : loc.name) : '';
+      $('q').value = text; lastQ = text; render();
+      qHinweis(`<span>🔎 <strong>„${esc(text)}“</strong> ist kein Ort. Wir haben stattdessen nach dem Produkt gesucht.</span>`);
+      const bar = document.getElementById('count');
+      if (bar) window.scrollTo({ top: bar.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8, behavior: 'smooth' });
+      return;
+    }
     // Gleicher Ort wie schon gewählt: nur den Umkreis übernehmen, nicht neu suchen
     if (loc && norm(text) === norm(loc.name)){ setLoc({ ...loc, r }); return; }
     $('ortInfo').textContent = 'Suche …';
     try {
       const l = await sucheOrt(text);
       if (nr !== suchNr) return;                    // inzwischen wurde neu gesucht
-      if (!l){ $('ortInfo').textContent = `„${text}“ wurde nicht gefunden. Prüf die Schreibweise oder gib die Postleitzahl ein.`; return; }
+      if (!l){
+        if (trefferFuer(text) > 0){
+          // Kein Ort, aber ein Produkt: in die Produktsuche übernehmen
+          $('ortQ').value = loc ? (loc.name === 'deinem Standort' ? '' : loc.name) : '';
+          $('q').value = text; lastQ = text; renderOrt(); render();
+          qHinweis(`<span>🔎 <strong>„${esc(text)}“</strong> ist kein Ort. Wir haben stattdessen nach dem Produkt gesucht.</span>`);
+          const bar = document.getElementById('count');
+          if (bar) window.scrollTo({ top: bar.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8, behavior: 'smooth' });
+          return;
+        }
+        $('ortInfo').textContent = `„${text}“ wurde nicht gefunden. Prüf die Schreibweise oder gib die Postleitzahl ein.`; return;
+      }
       setLoc({ ...l, r });
       $('ortQ').blur();
     } catch {
@@ -493,12 +518,75 @@
     if (!$('v-suche').classList.contains('active')) go('suche');
     // Neue Suche startet in allen Kategorien, damit nichts versteckt bleibt
     if (v && !lastQ && curCat){ curCat=''; store.set('sr_cat',''); }
-    lastQ = v; render();
+    lastQ = v; if (!v) qHinweis(''); render();
   }
+  // ---------- Eine Suchleiste für alles: erkennt Orte und Postleitzahlen ----------
+  // Tippt jemand oben einen Ort ein (z. B. "Heide" oder "25746") und gibt es dafür keine Produkttreffer,
+  // wird automatisch die Ortssuche benutzt. "penny heide" sucht Penny-Angebote rund um Heide.
+  const ORTE_L = () => (window.ORTE && window.ORTE.o) || [];
+  const FUELL = new Set(['angebote','angebot','in','bei','aus','um','und','im','fur','nahe','nah','der','die','das']);
+  function ortTreffer(text){
+    const q = norm(text);
+    if (!q || q.length < 3) return null;
+    if (/^\d{5}$/.test(q)) return ORTE_L().some(x => x[0] === q) ? q : null;
+    const x = ORTE_L().find(x => norm(x[1]) === q);
+    return x ? x[1] : null;
+  }
+  // Zählt Angebote, deren Name oder Händler zum Text passt (ohne Hinweistexte wie "geprüft für ... Itzehoe")
+  function trefferFuer(text){
+    const w = norm(text).split(' ').filter(Boolean).map(stem);
+    if (!w.length) return 0;
+    return OFFERS.filter(o => { const h = norm(o.name + ' ' + o.shop); return w.every(x => matchWord(h, x)); }).length;
+  }
+  function qHinweis(html){ const h = $('qHinweis'); h.innerHTML = html; h.hidden = !html; }
+  let ortTimer = null, ortCheckNr = 0;
+  async function pruefeOrtInSuche(){
+    clearTimeout(ortTimer);
+    const nr = ++ortCheckNr;
+    const roh = $('q').value.trim();
+    if (!roh){ qHinweis(''); return; }
+    const woerter = roh.split(/\s+/).filter(w => !FUELL.has(norm(w)));
+    if (!woerter.length) return;
+    const varianten = [[woerter.join(' '), '']];
+    if (woerter.length > 1){
+      varianten.push([woerter[woerter.length - 1], woerter.slice(0, -1).join(' ')], [woerter[0], woerter.slice(1).join(' ')]);
+      if (woerter.length > 2) varianten.push([woerter.slice(-2).join(' '), woerter.slice(0, -2).join(' ')]);
+    }
+    for (const [ortText, rest] of varianten){
+      const ort = ortTreffer(ortText);
+      if (!ort) continue;
+      const istSchon = loc && (norm(loc.name) === norm(ort) || norm(loc.name).startsWith(norm(ort) + ' '));
+      const regional = ORTE_L().some(x => (x[0] === ort || norm(x[1]) === norm(ort)) && /^2[0-5]/.test(x[0]));
+      if (trefferFuer(roh) === 0 && regional){
+        // Keine Produkttreffer: Ort übernehmen, Rest bleibt als Produktsuche stehen
+        $('q').value = rest; lastQ = rest;
+        if (!istSchon){ $('ortQ').value = ort; await ortSuchen(); }
+        if (nr !== ortCheckNr) return;
+        render();
+        qHinweis(`<span>📍 <strong>„${esc(ort)}“</strong> ist ${/^\d{5}$/.test(ort) ? "eine Postleitzahl" : "ein Ort"}. Wir zeigen dir die Angebote rund um <strong>${esc(loc ? loc.name : ort)}</strong>${rest ? ` für „${esc(rest)}“` : ''}.</span>`);
+        const bar = document.getElementById('count');
+        if (bar) window.scrollTo({ top: bar.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8, behavior: 'smooth' });
+        return;
+      }
+      if ((!rest || !regional) && !istSchon){
+        // Es gibt Produkttreffer, aber das Wort ist auch ein Ort: Knopf anbieten
+        qHinweis(`<span>Meintest du den Ort <strong>${esc(ort)}</strong>?</span><button type="button" data-ortwahl="${esc(ort)}">Angebote in ${esc(ort)} zeigen</button>`);
+        return;
+      }
+    }
+    qHinweis('');
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ortwahl]');
+    if (!b) return;
+    $('q').value = ''; lastQ = ''; qHinweis('');
+    $('ortQ').value = b.dataset.ortwahl; await ortSuchen(); render();
+  });
+  $('q').addEventListener('input', () => { qHinweis(''); clearTimeout(ortTimer); ortTimer = setTimeout(pruefeOrtInSuche, 900); });
   $('q').addEventListener('input', onSearch);
   $('q').addEventListener('search', onSearch);
   $('q').addEventListener('keydown', e => {
-    if (e.key === 'Enter'){ e.preventDefault(); $('q').blur(); const bar = document.getElementById('count'); if (bar) window.scrollTo({top: bar.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8}); }
+    if (e.key === 'Enter'){ e.preventDefault(); $('q').blur(); pruefeOrtInSuche(); const bar = document.getElementById('count'); if (bar) window.scrollTo({top: bar.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8}); }
     if (e.key === 'Escape'){ $('q').value=''; onSearch(); }
   });
   document.addEventListener('click', e => { if (e.target.id === 'emptyReset'){ $('fShop').value=''; $('fTyp').value=''; fillSelects(); curCat=''; store.set('sr_cat',''); render(); } });

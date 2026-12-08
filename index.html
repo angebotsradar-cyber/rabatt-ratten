@@ -210,6 +210,9 @@
   .hero .filialen{background:#fff;color:var(--ink);border-radius:12px;padding:4px 12px;margin-top:8px}
   .trust{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;font-size:.92rem;color:rgba(255,255,255,.92)}
   .trust li::before{content:"✓";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:rgba(255,255,255,.2);font-weight:800;font-size:.75rem}
+  .maskottchen{position:absolute;right:56px;top:50%;transform:translateY(-55%) rotate(6deg);width:230px;height:230px;z-index:1;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25))}
+  .hero.kompakt .maskottchen{display:none}
+  @media(max-width:1080px){.maskottchen{display:none}}
   .hero.kompakt .eyebrow,.hero.kompakt h1,.hero.kompakt .sub,.hero.kompakt .trust{display:none}
   .hero.kompakt .hero-in{padding:16px 18px 16px;max-width:none}
 
@@ -256,6 +259,9 @@
   footer .flogo{color:#fff;font-weight:800;font-size:1.05rem;margin-bottom:6px}
   footer p{margin:6px 0}
 
+  .qhinweis{margin:4px 0 14px;background:#fff4e8;border:1px solid #ffcfa8;color:#5a2d0c;border-radius:12px;padding:10px 14px;font-size:.95rem;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .qhinweis[hidden]{display:none}
+  .qhinweis button{background:#ff6b35;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
   .regio-hinweis{margin-top:10px;font-size:.88rem;line-height:1.45;background:rgba(255,255,255,.14);border-radius:12px;padding:9px 12px}
   .regio-hinweis a{color:#fff;text-decoration:underline}
   @media (max-width:760px){
@@ -293,7 +299,7 @@
   <div class="wrap top">
     <a class="logo" href="#" data-go="suche"><img src="bilder/icon.svg" alt="" width="36" height="36"><span style="color:var(--ink)">Rabatt <span>Ratten</span></span></a>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Suchen: Produkt, Marke oder Markt" aria-label="Produkt suchen"></label>
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Produkt oder Ort suchen" aria-label="Produkt, Marke oder Ort suchen"></label>
     <nav>
       <button data-go="suche" class="active">Angebote</button>
       <button data-go="merkliste">★ <span class="lbl">Merkliste</span> <span id="favCount"></span></button>
@@ -306,6 +312,7 @@
 <main class="wrap">
   <section class="view active" id="v-suche">
     <div class="hero" id="hero">
+      <img class="maskottchen" src="bilder/ratte.svg" alt="" width="230" height="230">
       <div class="hero-in">
         <p class="eyebrow">🛒 Jede Woche neu · kostenlos · ohne Anmeldung</p>
         <h1>Die besten Supermarkt-Angebote <span>in deiner Nähe</span></h1>
@@ -357,6 +364,7 @@
         <button id="vGrid" class="active" title="Kacheln" aria-label="Kacheln">▦</button><button id="vList" title="Liste" aria-label="Liste">☰</button>
       </span>
     </div>
+    <div class="qhinweis" id="qHinweis" role="status" hidden></div>
     <div class="grid" id="list"></div>
 
     <div class="info-sektion">
