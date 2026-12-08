@@ -9,10 +9,9 @@ on:
     branches: [main]
   workflow_dispatch:       # Knopf "Run workflow" zum Starten von Hand
 
-permissions:
-  contents: write          # um die aktualisierten Daten zu speichern
-  pages: write
-  id-token: write
+# Sicherheit: standardmäßig keine Rechte; jeder Teil bekommt nur, was er braucht.
+# Die verwendeten Bausteine (actions/…) sind auf eine feste, geprüfte Version festgenagelt.
+permissions: {}
 
 concurrency:
   group: pages
@@ -21,10 +20,16 @@ concurrency:
 jobs:
   aktualisieren:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write      # aktualisierte Daten speichern
+      pages: read          # Pages-Einstellungen lesen
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true   # nötig, damit der Lauf die neuen Daten speichern kann
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
@@ -37,31 +42,49 @@ jobs:
             curl -sSfL https://download.geonames.org/export/zip/DE.zip -o /tmp/DE.zip && unzip -o -q /tmp/DE.zip DE.txt -d /tmp && node skripte/orte.mjs /tmp/DE.txt || echo "::warning title=Ortsliste::Download fehlgeschlagen, alte Liste bleibt."
           fi
 
-      - name: Filialliste aus OpenStreetMap erneuern (einmal pro Woche)
-        run: node skripte/maerkte.mjs ${{ github.event_name != 'schedule' && '--neu' || '' }}   # von Hand oder nach einer Änderung: immer neu laden; täglicher Lauf: nur wenn älter als 7 Tage
+      - name: Filialliste Schleswig-Holstein und Hamburg erneuern (einmal pro Woche)
+        run: node skripte/maerkte.mjs ${{ github.event_name == 'workflow_dispatch' && '--neu' || '' }}   # Start von Hand (Run workflow): immer neu laden; sonst nur, wenn älter als 7 Tage
         timeout-minutes: 90
 
       - name: Aktualisierte Daten speichern
         run: |
           git config user.name "angebotsradar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daten/angebote.js daten/angebote.json daten/maerkte.js daten/orte.js
+          git add daten/angebote.js daten/angebote.json daten/maerkte*.js daten/regionen.js daten/orte.js
           git diff --cached --quiet || git commit -m "Angebote aktualisiert"
           # Falls inzwischen jemand Dateien hochgeladen hat: erst deren Stand holen, dann speichern
-          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
+          for i in 1 2 3; do
+            if git pull --rebase -X theirs origin main && git push; then exit 0; fi
+            sleep 10
+          done
+          echo "::error title=Speichern fehlgeschlagen::Die neuen Daten konnten nicht gespeichert werden."; exit 1
 
-      - uses: actions/configure-pages@v6
+      - name: Nur die öffentlichen Dateien für die Website zusammenstellen
+        # Skripte, Werkzeug, Workflow und der Git-Ordner (mit Zugangsdaten) kommen NICHT auf die Website.
+        run: |
+          rm -rf _site && mkdir -p _site/daten _site/js
+          cp index.html impressum.html datenschutz.html nutzungsbedingungen.html recht.css _site/
+          cp js/app.js _site/js/
+          cp daten/angebote.js daten/angebote.json daten/maerkte*.js daten/regionen.js daten/orte.js _site/daten/
+          [ -f CNAME ] && cp CNAME _site/ || true
+          echo "Veröffentlicht werden:"; find _site -type f | sort
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: .
+          path: _site
 
   veroeffentlichen:
     needs: aktualisieren
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write         # Seite veröffentlichen
+      id-token: write      # Nachweis gegenüber GitHub Pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

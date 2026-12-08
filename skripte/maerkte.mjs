@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ZIEL = path.join(ROOT, 'daten', 'maerkte.js');
 const args = process.argv.slice(2);
 const arg = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 
@@ -27,14 +26,19 @@ const SERVER = [
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
-// Die Abfrage läuft in kleinen Kacheln (Rechtecken), nacheinander. Eine einzige Abfrage für ganz Deutschland
+// Die Abfrage läuft in kleinen Kacheln (Rechtecken), nacheinander. Eine einzige große Abfrage
 // scheitert bei den freien Overpass-Servern oft an der Zeitbegrenzung.
-// Standard: Schleswig-Holstein und Hamburg samt Umgebung. Ganz Deutschland: Umgebungsvariable GEBIET=deutschland.
+// Jede Region bekommt eine eigene Datei; die Seite lädt nur die Datei(en) für den gesuchten Ort.
+// Aufruf für eine Region: node skripte/maerkte.mjs --gebiet hb   (Standard: sh-hh)
 const GEBIETE = {
-  'sh-hh': { s: 53.3, w: 7.8, n: 55.1, o: 11.4 },
-  deutschland: { s: 47.2, w: 5.8, n: 55.1, o: 15.1 },
+  'sh-hh': { name: 'Schleswig-Holstein und Hamburg', datei: 'maerkte.js', boxen: [{ s: 53.3, w: 7.8, n: 55.1, o: 11.4 }] },
+  // Weitere Regionen hier ergänzen, z. B.:
+  // hb: { name: 'Bremen und Bremerhaven', datei: 'maerkte-hb.js', boxen: [{ s: 52.95, w: 8.4, n: 53.3, o: 9.05 }, { s: 53.3, w: 8.4, n: 53.65, o: 8.75 }] },
 };
-const gebiet = GEBIETE[(process.env.GEBIET || 'sh-hh').toLowerCase()] || GEBIETE['sh-hh'];
+const gebietId = (arg('--gebiet') || process.env.GEBIET || 'sh-hh').toLowerCase();
+if (!GEBIETE[gebietId]) { console.error(`Unbekanntes Gebiet "${gebietId}". Möglich: ${Object.keys(GEBIETE).join(', ')}`); process.exit(1); }
+const gebiet = GEBIETE[gebietId];
+const ZIEL = path.join(ROOT, 'daten', gebiet.datei);
 const KACHEL_HOEHE = 0.45, KACHEL_BREITE = 0.6;
 // Alle Supermärkte und Discounter (jeder Name, auch Dorf- und Einzelmärkte), dazu die großen Drogerien
 // und Dorfläden, die in OpenStreetMap oft als "convenience" eingetragen sind (Markttreff, nah & gut, Dorfladen …).
@@ -114,12 +118,14 @@ async function kachelRekursiv(bb, tiefe = 0) {
 async function holeOSM() {
   const kacheln = [];
   // Kacheln über die Anzahl berechnen (nicht per Addition, sonst entstehen durch Rundung leere Randkacheln)
-  const zeilen = Math.ceil((gebiet.n - gebiet.s) / KACHEL_HOEHE - 1e-9), spalten = Math.ceil((gebiet.o - gebiet.w) / KACHEL_BREITE - 1e-9);
-  for (let i = 0; i < zeilen; i++)
-    for (let j = 0; j < spalten; j++) {
-      const s = gebiet.s + i * KACHEL_HOEHE, w = gebiet.w + j * KACHEL_BREITE;
-      kacheln.push([s, w, Math.min(s + KACHEL_HOEHE, gebiet.n), Math.min(w + KACHEL_BREITE, gebiet.o)].map(x => x.toFixed(3)).join(','));
-    }
+  for (const box of gebiet.boxen) {
+    const zeilen = Math.ceil((box.n - box.s) / KACHEL_HOEHE - 1e-9), spalten = Math.ceil((box.o - box.w) / KACHEL_BREITE - 1e-9);
+    for (let i = 0; i < zeilen; i++)
+      for (let j = 0; j < spalten; j++) {
+        const s = box.s + i * KACHEL_HOEHE, w = box.w + j * KACHEL_BREITE;
+        kacheln.push([s, w, Math.min(s + KACHEL_HOEHE, box.n), Math.min(w + KACHEL_BREITE, box.o)].map(x => x.toFixed(3)).join(','));
+      }
+  }
   const alle = new Map(), fehler = [];
   for (const [i, bb] of kacheln.entries()) {
     try {
@@ -146,7 +152,7 @@ async function holeOSM() {
     // Für nicht ladbare Kacheln bleiben die Filialen aus der alten Liste, damit dort nichts verschwindet.
     if (fehler.length > kacheln.length / 2) throw new Error(`${fehler.length} von ${kacheln.length} Kacheln konnten nicht geladen werden`);
     try {
-      const alt = JSON.parse((await readFile(ZIEL, 'utf8')).replace(/^[\s\S]*?window\.MAERKTE = /, '').replace(/;\s*$/, ''));
+      const alt = JSON.parse((await readFile(ZIEL, 'utf8')).replace(/^[\s\S]*?= (?=\{"stand")/, '').replace(/;\s*$/, ''));
       const boxen = fehler.map(b => b.split(',').map(Number));
       let behalten = 0;
       for (const [k, strasse, plz, ort, lat, lon, name] of alt.m)
@@ -180,7 +186,8 @@ async function main() {
   // Von Hand ergänzte Filialen (fehlen in OpenStreetMap oder sind dort unvollständig): daten/eigene-maerkte.json
   try {
     const extra = JSON.parse(await readFile(path.join(ROOT, 'daten', 'eigene-maerkte.json'), 'utf8'));
-    roh.push(...extra.map(e => ({ ...e, name: e.kette })));
+    const imGebiet = e => gebiet.boxen.some(b => e.lat >= b.s && e.lat <= b.n && e.lon >= b.w && e.lon <= b.o);
+    roh.push(...extra.filter(imGebiet).map(e => ({ ...e, name: e.name || e.kette })));
   } catch (e) { if (e.code !== 'ENOENT') console.log('::warning title=eigene-maerkte.json fehlerhaft::' + e.message); }
   const WEITERE = 'Weitere Märkte';
   const ketten = [...new Set([...Object.values(KETTEN), 'Norma', 'Sky', 'Combi', 'Globus', "denn's Biomarkt", 'dm', 'Rossmann', 'Budni', 'Citti', 'Markant', 'nah & gut', 'Markttreff', 'Biomarkt', WEITERE])];
@@ -201,8 +208,18 @@ async function main() {
     liste.push(zeile);
   }
   const daten = { stand: new Date().toISOString(), quelle: '© OpenStreetMap-Mitwirkende, ODbL', ketten, m: liste };
-  await writeFile(ZIEL, '// Automatisch erzeugt von skripte/maerkte.mjs. Filialstandorte: © OpenStreetMap-Mitwirkende (ODbL).\nwindow.MAERKTE = ' + JSON.stringify(daten) + ';\n');
+  const kopf = '// Automatisch erzeugt von skripte/maerkte.mjs (' + gebiet.name + '). Filialstandorte: © OpenStreetMap-Mitwirkende (ODbL).\n';
+  // Die Hauptdatei (Schleswig-Holstein und Hamburg) lädt die Seite immer, weitere Regionen nur bei Bedarf
+  const zuweisung = gebiet.datei === 'maerkte.js' ? 'window.MAERKTE = ' : `(window.MAERKTE_REGION = window.MAERKTE_REGION || {})[${JSON.stringify(gebietId)}] = `;
+  await writeFile(ZIEL, kopf + zuweisung + JSON.stringify(daten) + ';\n');
+  await schreibeRegionen();
   console.log(`Fertig: ${liste.length} Filialen gespeichert.`);
+}
+
+// Liste aller Regionen für die Seite (welche Datei deckt welches Gebiet ab)
+async function schreibeRegionen() {
+  const liste = Object.entries(GEBIETE).filter(([, g]) => g.datei !== 'maerkte.js').map(([id, g]) => ({ id, name: g.name, datei: g.datei, boxen: g.boxen }));
+  await writeFile(path.join(ROOT, 'daten', 'regionen.js'), '// Automatisch erzeugt von skripte/maerkte.mjs: weitere Regionen mit eigener Märkte-Datei.\nwindow.REGIONEN = ' + JSON.stringify(liste) + ';\n');
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
