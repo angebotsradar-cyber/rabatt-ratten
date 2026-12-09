@@ -477,6 +477,8 @@
     $('rCat').innerHTML = CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
   }
   const SORT = { save:(a,b)=>savePct(b)-savePct(a), unit:(a,b)=>per(a)-per(b), price:(a,b)=>a.price-b.price, new:(a,b)=>parse(b.from)-parse(a.from) };
+  const LIST_SCHRITT = 60;
+  let listLimit = LIST_SCHRITT, letzterListKey = '';
   function render(){
     renderOrt();
     renderCats();
@@ -491,7 +493,14 @@
     $('list').className = 'grid' + (view==='list'?' list':'');
     $('favList').className = $('list').className;
     $('vGrid').classList.toggle('active', view==='grid'); $('vList').classList.toggle('active', view==='list');
-    $('list').innerHTML = list.length ? list.map(card).join('') :
+    const listKey = [qv, $('fShop').value, $('fTyp').value, curCat, $('fTime').value, $('fSort').value, loc ? loc.name + loc.r : ''].join('|');
+    if (listKey !== letzterListKey) { letzterListKey = listKey; listLimit = LIST_SCHRITT; }
+    let mehr = $('mehrBox');
+    if (!mehr) { mehr = document.createElement('div'); mehr.id = 'mehrBox'; mehr.className = 'mehrbox'; $('list').after(mehr);
+      mehr.addEventListener('click', e => { if (e.target.closest('button')) { listLimit += LIST_SCHRITT; render(); } }); }
+    const rest = list.length - listLimit;
+    mehr.innerHTML = rest > 0 ? `<button type="button" class="mehrknopf">Weitere Angebote anzeigen (${rest} übrig)</button>` : '';
+    $('list').innerHTML = list.length ? list.slice(0, listLimit).map(card).join('') :
       (OFFERS.length ? `<div class="empty">Keine passenden Angebote gefunden.<br>${qv ? 'Prüf die Schreibweise oder such nach einem allgemeineren Wort (z. B. „Käse“ statt „Gouda jung“).<br>' : ''}${loc ? `Für den Umkreis um ${esc(loc.name)} sind keine passenden Angebote erfasst. Probier einen größeren Umkreis.<br>` : ''}${curCat||$('fShop').value||$('fTyp').value ? '<button class="reset show" id="emptyReset" type="button">Alle Kategorien und Händler zeigen</button><br>' : ''}Oder <a href="#" data-go="melden">melde ein Angebot</a>.</div>` : `<div class="empty">Noch keine Angebote geladen. Die Datei daten/angebote.js fehlt oder ist leer.</div>`);
     const fl = allOffers().filter(o => favs.has(o.id));
     $('favCount').textContent = favs.size ? `(${favs.size})` : '';
